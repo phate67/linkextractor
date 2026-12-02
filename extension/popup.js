@@ -9,13 +9,27 @@ function stopChecks() {
 }
 function paintHealth(url, label) {
   const result = health.get(url) || {state: 'unknown', detail: 'Not checked'};
-  label.className = `link-health ${result.state}`; label.textContent = `● ${result.detail}`;
+  label.className = `link-health ${result.state}`;
+  label.textContent = health.has(url) ? {alive: '✓ Reachable', dead: '× Not found', unknown: '? Unknown'}[result.state] : 'Not checked';
+  label.title = result.detail; label.setAttribute('aria-label', result.detail);
 }
 const history = createHistory(browser.storage.local);
 const $ = id => document.getElementById(id);
 let all = [], visible = [], mode = 'all', domain = null, offset = 0, generation = 0, scanGeneration = 0;
 let worker = null, timer = null, warning = '';
 const selected = new Set();
+let feedbackTimer;
+function feedback(message) {
+  clearTimeout(feedbackTimer); $('feedback').textContent = message; $('feedback').hidden = false;
+  feedbackTimer = setTimeout(() => { $('feedback').hidden = true; }, 3000);
+}
+function updateActions() {
+  $('actions').hidden = !visible.length;
+  $('copySelected').hidden = !selected.size;
+  $('copySelected').textContent = `Copy selected (${selected.size})`;
+  $('copyAll').classList.toggle('primary', !selected.size);
+  $('copyAll').textContent = mode === 'filter' ? `Copy ${visible.length} results` : 'Copy all results';
+}
 function cancelRegex() { generation++; worker?.terminate(); worker = null; clearTimeout(timer); }
 function status(message) { $('status').textContent = message + warning; }
 function saveHistory(entries) {
@@ -30,6 +44,7 @@ function chooseDomain(name) {
   update();
 }
 function renderHistory() {
+  $('history').hidden = mode !== 'domains';
   const counts = new Map(domains(all));
   $('historyList').replaceChildren();
   $('historyEmpty').hidden = history.entries.length > 0;
@@ -52,77 +67,103 @@ function append() {
   for (const item of visible.slice(offset, offset + 100)) {
     const row = document.createElement('div'); row.className = 'row';
     const check = document.createElement('input'); check.type = 'checkbox'; check.checked = selected.has(item.url); check.setAttribute('aria-label', `Select ${item.url}`);
-    check.onchange = () => check.checked ? selected.add(item.url) : selected.delete(item.url);
+    check.onchange = () => { check.checked ? selected.add(item.url) : selected.delete(item.url); updateActions(); };
     const details = document.createElement('div'); details.className = 'details';
-    const link = document.createElement('a'); link.className = 'url'; link.textContent = item.url; link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-    const caption = document.createElement('span'); caption.className = 'caption'; caption.textContent = item.text || item.source;
+    const link = document.createElement('a'); link.className = 'url'; link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    const parsed = new URL(item.url);
+    link.title = `${item.url}${item.text ? `\n${item.text}` : ''}\nSource: ${item.source || 'link'}`;
+    link.setAttribute('aria-label', item.url);
+    const hostname = document.createElement('span'); hostname.className = 'hostname'; hostname.textContent = parsed.host;
+    const path = document.createElement('span'); path.className = 'path'; path.textContent = parsed.pathname + parsed.search + parsed.hash;
+    link.append(hostname, path);
     const copyButton = document.createElement('button');
     copyButton.type = 'button'; copyButton.className = 'copy-link';
     copyButton.title = 'Copy to clipboard'; copyButton.setAttribute('aria-label', `Copy to clipboard: ${item.url}`);
     const copyIcon = document.createElement('img'); copyIcon.src = 'icons/copy.svg'; copyIcon.alt = ''; copyIcon.width = 16; copyIcon.height = 16;
     copyButton.append(copyIcon); copyButton.onclick = () => copy([item]);
-    details.append(link, caption);
+    details.append(link); row.append(check, details);
     if (mode === 'domains' && domain) {
       const label = document.createElement('span'); paintHealth(item.url, label);
-      healthLabels.set(item.url, label); details.append(label);
+      healthLabels.set(item.url, label); row.append(label);
     }
-    row.append(check, details, copyButton); fragment.append(row);
+    row.append(copyButton); fragment.append(row);
   }
   $('results').append(fragment); offset += 100; $('more').hidden = offset >= visible.length;
 }
 function render(items) {
   visible = items; offset = 0; selected.clear(); healthLabels.clear(); $('results').replaceChildren();
-  status(`${items.length} unique links${domain ? ` · ${domain}` : ''}`); append();
+  status(mode === 'filter' ? `${items.length} of ${all.length} links` : `${items.length} unique links`);
+  $('emptyResults').hidden = items.length > 0; $('resultScroll').scrollTop = 0;
+  updateActions(); append();
 }
 function update() {
+  $('filterError').textContent = ''; $('query').removeAttribute('aria-invalid');
+  $('domainToolbar').hidden = !domain; $('domainTitle').hidden = !domain;
+  $('domainTitle').textContent = domain || ''; $('domainTitle').title = domain || '';
   stopChecks(); $('checkProgress').textContent = '';
   $('linkChecks').hidden = !(mode === 'domains' && domain);
   renderHistory();
   cancelRegex(); $('filter').hidden = mode !== 'filter'; $('back').hidden = !domain;
   document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
   if (mode === 'domains' && !domain) {
-    visible = []; selected.clear(); $('results').replaceChildren(); $('more').hidden = true;
+    visible = []; selected.clear(); healthLabels.clear(); updateActions(); $('results').replaceChildren(); $('more').hidden = true;
+    $('emptyResults').hidden = all.length > 0;
     const groups = domains(all); status(`${groups.length} domains · ${all.length} unique links`);
     for (const [name, count] of groups) {
-      const button = document.createElement('button'); button.className = 'domain'; button.textContent = `${name} (${count})`;
+      const button = document.createElement('button'); button.className = 'domain';
+      const title = document.createElement('span'); title.className = 'domain-name'; title.textContent = name;
+      const badge = document.createElement('span'); badge.className = 'domain-count'; badge.textContent = `${count} links ›`;
+      button.title = name; button.append(title, badge);
       button.onclick = () => chooseDomain(name); $('results').append(button);
     }
   } else if (mode === 'filter' && $('regex').checked) {
-    render([]); status('Filtering…');
+    render([]); $('emptyResults').hidden = true; status('Filtering…');
     const token = generation; worker = new Worker('regex-worker.js');
-    timer = setTimeout(() => { cancelRegex(); status('Expression took too long. Please simplify it.'); }, 1000);
+    timer = setTimeout(() => { cancelRegex(); $('filterError').textContent = 'Expression took too long. Please simplify it.'; status('Filter not applied'); }, 1000);
     worker.onmessage = ({data}) => {
       if (token !== generation) return;
       cancelRegex();
-      if (data.error) status(`Invalid expression: ${data.error}`);
+      if (data.error) { $('filterError').textContent = `Invalid expression: ${data.error}`; $('query').setAttribute('aria-invalid', 'true'); status('Filter not applied'); }
       else render(data.indices.map(index => all[index]));
     };
-    worker.onerror = () => { cancelRegex(); status('Unable to evaluate expression.'); };
+    worker.onerror = () => { cancelRegex(); $('filterError').textContent = 'Unable to evaluate expression.'; status('Filter not applied'); };
     worker.postMessage({pattern: $('query').value, urls: all.map(item => item.url)});
   } else render(domain ? all.filter(item => item.hostname === domain) : mode === 'filter' ? keyword(all, $('query').value) : all);
 }
 async function scan() {
+  $('unavailable').hidden = true; $('workspace').hidden = false;
+  $('domainToolbar').hidden = true; $('domainTitle').hidden = true; $('feedback').hidden = true;
   stopChecks(); health.clear(); $('linkChecks').hidden = true;
   const token = ++scanGeneration; cancelRegex(); warning = ''; all = []; domain = null; renderHistory(); render([]); status('Scanning current page…'); $('scan').disabled = true;
+  $('emptyResults').hidden = true; $('page').textContent = 'Current page';
   try {
     const [tab] = await browser.tabs.query({active: true, currentWindow: true});
+    $('page').textContent = tab.title || tab.url || 'Current page';
     const [result] = await browser.scripting.executeScript({target: {tabId: tab.id}, files: ['extract.js']});
     if (token !== scanGeneration) return;
     if (!result?.result) throw new Error('No page data returned');
     const data = result.result; all = consolidate(data.items, data.base); $('page').textContent = data.title || tab.url;
     warning = data.limited ? ' · Scan limit reached; results are partial.' : ''; update();
-  } catch { status('Cannot read this page. Try a regular website; Firefox protects internal pages and some sites.'); }
+  } catch { $('workspace').hidden = true; $('unavailable').hidden = false; $('actions').hidden = true; }
   finally { $('scan').disabled = false; }
 }
 document.querySelectorAll('[data-mode]').forEach(button => button.onclick = () => { mode = button.dataset.mode; domain = null; update(); });
 $('back').onclick = () => { domain = null; update(); };
 $('filter').onsubmit = event => { event.preventDefault(); update(); };
-$('regex').onchange = () => { document.querySelector('label[for=query]').textContent = $('regex').checked ? 'Regular expression (case-sensitive)' : 'Hostname starts with'; };
+$('regex').onchange = () => {
+  $('queryLabel').textContent = $('regex').checked ? 'Regular expression (case-sensitive)' : 'Hostname starts with';
+  $('keywordMode').setAttribute('aria-pressed', String(!$('regex').checked));
+  $('regexMode').setAttribute('aria-pressed', String($('regex').checked)); update();
+};
+$('keywordMode').onclick = () => { $('regex').checked = false; $('regex').onchange(); };
+$('regexMode').onclick = () => { $('regex').checked = true; $('regex').onchange(); };
+$('query').oninput = () => update();
+$('clearQuery').onclick = () => { $('query').value = ''; update(); $('query').focus(); };
 $('scan').onclick = scan; $('more').onclick = append;
 async function copy(items) {
   if (!items.length) { status('No links to copy.'); return; }
-  try { await navigator.clipboard.writeText(items.map(item => item.url).join('\n')); status(items.length === 1 ? 'Link copied to clipboard.' : `Copied ${items.length} links.`); }
-  catch { status('Clipboard unavailable. Use Export TXT instead.'); }
+  try { await navigator.clipboard.writeText(items.map(item => item.url).join('\n')); feedback(items.length === 1 ? 'Link copied to clipboard.' : `${items.length} links copied.`); }
+  catch { feedback('Clipboard unavailable. Use Export TXT instead.'); }
 }
 $('copyAll').onclick = () => copy(visible);
 $('copySelected').onclick = () => copy(visible.filter(item => selected.has(item.url)));
@@ -131,7 +172,7 @@ $('export').onclick = () => {
   const url = URL.createObjectURL(new Blob([visible.map(item => item.url).join('\n') + '\n'], {type: 'text/plain'}));
   const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'extracted-links.txt'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
 };
-$('clearHistory').onclick = () => saveHistory([]);
+$('clearHistory').onclick = () => { saveHistory([]); document.querySelector('.history-menu').open = false; };
 $('stopChecks').onclick = () => { stopChecks(); $('checkProgress').textContent = 'Stopped. Completed results are retained.'; };
 $('checkLinks').onclick = async () => {
   if (mode !== 'domains' || !domain || !visible.length || checkRun) return;
