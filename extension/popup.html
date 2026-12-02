@@ -2,8 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><title>Link Extractor</title><link rel="stylesheet" href="popup.css"></head>
 <body><header><h1>Link Extractor</h1><button id="scan">Rescan</button></header>
 <p id="page"></p><nav aria-label="Extraction mode"><button data-mode="all">All links</button><button data-mode="domains">By domain</button><button data-mode="filter">Filter</button></nav>
+<section id="history" aria-labelledby="historyTitle"><div class="history-heading"><h2 id="historyTitle">Recent domains</h2><button id="clearHistory" disabled>Clear history</button></div><p id="historyEmpty">Select a domain in By domain to save it here.</p><div id="historyList"></div><p id="historyMessage" role="status" aria-live="polite"></p></section>
 <form id="filter" hidden><label for="query">Hostname starts with</label><input id="query" placeholder="e.g. gof"><label class="check"><input type="checkbox" id="regex"> Advanced regular expression</label><button>Apply filter</button></form>
 <p id="status" role="status" aria-live="polite"></p><button id="back" hidden>← All domains</button>
+<section id="linkChecks" hidden><button id="checkLinks">Check links</button><button id="stopChecks" hidden>Stop</button><p>Contacts this domain. Green: reachable · Red: not found · Gray: unknown.</p><p id="checkProgress" role="status" aria-live="polite"></p></section>
 <div id="results"></div><button id="more" hidden>Show more</button>
 <footer><button id="copySelected">Copy selected</button><button id="copyAll">Copy all results</button><button id="export">Export TXT</button></footer>
 <script type="module" src="popup.js"></script></body></html>
