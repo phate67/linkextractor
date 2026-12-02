@@ -14,7 +14,12 @@ function append() {
     const details = document.createElement('div'); details.className = 'details';
     const link = document.createElement('a'); link.className = 'url'; link.textContent = item.url; link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
     const caption = document.createElement('span'); caption.className = 'caption'; caption.textContent = item.text || item.source;
-    details.append(link, caption); row.append(check, details); fragment.append(row);
+    const copyButton = document.createElement('button');
+    copyButton.type = 'button'; copyButton.className = 'copy-link';
+    copyButton.title = 'Copy to clipboard'; copyButton.setAttribute('aria-label', `Copy to clipboard: ${item.url}`);
+    const copyIcon = document.createElement('img'); copyIcon.src = 'icons/copy.svg'; copyIcon.alt = ''; copyIcon.width = 16; copyIcon.height = 16;
+    copyButton.append(copyIcon); copyButton.onclick = () => copy([item]);
+    details.append(link, caption); row.append(check, details, copyButton); fragment.append(row);
   }
   $('results').append(fragment); offset += 100; $('more').hidden = offset >= visible.length;
 }
@@ -65,7 +70,7 @@ $('regex').onchange = () => { document.querySelector('label[for=query]').textCon
 $('scan').onclick = scan; $('more').onclick = append;
 async function copy(items) {
   if (!items.length) { status('No links to copy.'); return; }
-  try { await navigator.clipboard.writeText(items.map(item => item.url).join('\n')); status(`Copied ${items.length} links.`); }
+  try { await navigator.clipboard.writeText(items.map(item => item.url).join('\n')); status(items.length === 1 ? 'Link copied to clipboard.' : `Copied ${items.length} links.`); }
   catch { status('Clipboard unavailable. Use Export TXT instead.'); }
 }
 $('copyAll').onclick = () => copy(visible);

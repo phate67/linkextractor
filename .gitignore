@@ -28,3 +28,5 @@ Desktop.ini
 
 # Local code index
 /.codegraph/
+tmp/
+
