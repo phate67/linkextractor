@@ -1,0 +1,9 @@
+<!doctype html><title>Link extraction fixture</title>
+<base href="https://example.com/folder/">
+<a href="../relative?q=1#section">Relative target</a>
+<a href="https://gofile.io/a">First</a><a href="https://gofile.io/a">Duplicate</a>
+<a href="https://gofile.io/b">Second</a><a href="https://www.gofile.io/a">Subdomain</a>
+<p>Embedded https://example.org/text</p><!-- https://example.org/comment -->
+<script type="application/json">{"url":"https:\/\/example.org\/json"}</script>
+<a href="mailto:test@example.org">Excluded</a>
+<button onclick="const a=document.createElement('a');a.href='https://dynamic.example/new';a.textContent='Dynamic';document.body.append(a)">Add dynamic link then rescan</button>

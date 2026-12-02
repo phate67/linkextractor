@@ -1,0 +1,30 @@
+# Dependencies and generated extension packages
+node_modules/
+/dist/
+/web-ext-artifacts/
+*.xpi
+
+# Test output and caches
+/coverage/
+/.nyc_output/
+/.cache/
+*.log
+
+# Local secrets and signing credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local editor and operating system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Local code index
+/.codegraph/

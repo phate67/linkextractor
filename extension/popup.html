@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Link Extractor</title><link rel="stylesheet" href="popup.css"></head>
+<body><header><h1>Link Extractor</h1><button id="scan">Rescan</button></header>
+<p id="page"></p><nav aria-label="Extraction mode"><button data-mode="all">All links</button><button data-mode="domains">By domain</button><button data-mode="filter">Filter</button></nav>
+<form id="filter" hidden><label for="query">Hostname starts with</label><input id="query" placeholder="e.g. gof"><label class="check"><input type="checkbox" id="regex"> Advanced regular expression</label><button>Apply filter</button></form>
+<p id="status" role="status" aria-live="polite"></p><button id="back" hidden>← All domains</button>
+<div id="results"></div><button id="more" hidden>Show more</button>
+<footer><button id="copySelected">Copy selected</button><button id="copyAll">Copy all results</button><button id="export">Export TXT</button></footer>
+<script type="module" src="popup.js"></script></body></html>
