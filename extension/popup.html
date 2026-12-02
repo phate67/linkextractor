@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Link Extractor</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-<header><img class="brand" src="icons/logo.png" alt=""><div class="heading"><h1>Link Extractor</h1><p id="page">Current page</p></div><button id="scan"><span aria-hidden="true">↻</span> Rescan</button></header>
+<header><img class="brand" src="icons/logo.png" alt=""><div class="heading"><h1>Link Extractor</h1><p id="page">Current page</p></div><button type="button" id="scan"><span aria-hidden="true">↻</span> Rescan</button></header>
 <main id="workspace">
-<nav class="segmented" aria-label="Extraction mode"><button data-mode="all">All links</button><button data-mode="domains">By domain</button><button data-mode="filter">Filter</button></nav>
-<section id="history" aria-labelledby="historyTitle" hidden><div class="history-heading"><h2 id="historyTitle">Recent domains</h2><details class="history-menu"><summary aria-label="History options">•••</summary><button id="clearHistory" disabled>Clear history</button></details></div><p id="historyEmpty">Choose a domain below to save it here.</p><div id="historyList"></div><p id="historyMessage" role="status"></p></section>
+<nav class="segmented" aria-label="Extraction mode"><button type="button" data-mode="all" aria-pressed="true">All links</button><button type="button" data-mode="domains" aria-pressed="false">By domain</button><button type="button" data-mode="filter" aria-pressed="false">Filter</button></nav>
+<section id="history" aria-labelledby="historyTitle" hidden><div class="history-heading"><h2 id="historyTitle">Recent domains</h2><details class="history-menu"><summary aria-label="History options">•••</summary><button type="button" id="clearHistory" disabled>Clear history</button></details></div><p id="historyEmpty">Choose a domain below to save it here.</p><div id="historyList"></div><p id="historyMessage" role="status"></p></section>
 <form id="filter" hidden><label for="query" id="queryLabel">Hostname starts with</label><div class="search-field"><span aria-hidden="true">⌕</span><input id="query" placeholder="e.g. gof" autocomplete="off" spellcheck="false" aria-describedby="filterError"><button type="button" id="clearQuery" aria-label="Clear filter">×</button></div><div class="segmented filter-modes" aria-label="Filter type"><button type="button" id="keywordMode" aria-pressed="true">Keyword</button><button type="button" id="regexMode" aria-pressed="false">Regex</button></div><input type="checkbox" id="regex" hidden><p id="filterError" role="status" aria-live="polite"></p></form>
-<div id="domainToolbar" hidden><button id="back">← All domains</button><div class="check-actions"><button id="checkLinks" class="primary">Check links</button><button id="stopChecks" hidden>Stop</button></div></div>
+<div id="domainToolbar" hidden><button type="button" id="back">← All domains</button><div class="check-actions"><button type="button" id="checkLinks" class="primary">Check links</button><button type="button" id="stopChecks" hidden>Stop</button></div></div>
 <h2 id="domainTitle" hidden></h2><p id="status" role="status" aria-live="polite"></p>
 <section id="linkChecks" hidden><p class="notice">ⓘ Contacts this domain. Checks run only when requested.</p><p id="checkProgress" role="status" aria-live="polite"></p></section>
-<div id="resultScroll"><div id="results"></div><p id="emptyResults" hidden>No links found. Try another filter or rescan the page.</p><button id="more" hidden>Show more links</button></div>
+<div id="resultScroll"><div id="results"></div><p id="emptyResults" hidden>No links found. Try another filter or rescan the page.</p><button type="button" id="more" hidden>Show more links</button></div>
 </main>
-<section id="unavailable" hidden><div class="shield" aria-hidden="true">!</div><h2>Links unavailable on this page</h2><p>Firefox restricts extensions on some pages.<br>Open a regular website and try again.</p></section>
+<section id="unavailable" hidden><div class="shield" aria-hidden="true">!</div><h2 id="unavailableTitle">Links unavailable on this page</h2><p id="unavailableMessage">Firefox restricts extensions on some pages.<br>Open a regular website and try again.</p></section>
 <div id="feedback" role="status" aria-live="polite" hidden></div>
-<footer id="actions" hidden><button id="copySelected" class="primary" hidden>Copy selected</button><button id="copyAll" class="primary">Copy all results</button><button id="export">↓ Export TXT</button></footer>
+<footer id="actions" hidden><button type="button" id="copySelected" class="primary" hidden>Copy selected</button><button type="button" id="copyAll" class="primary">Copy all results</button><button type="button" id="export">↓ Export TXT</button></footer>
 <script type="module" src="popup.js"></script></body></html>

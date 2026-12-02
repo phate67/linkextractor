@@ -31,3 +31,29 @@ test('limits concurrency and stops scheduling after cancellation', async () => {
   await checkLinks(['a','b','c','d'], {signal:controller.signal,onResult:()=>assert.fail('stale result'),checker:async()=>{started++;controller.abort();return {};}});
   assert.equal(started,1);
 });
+test('ignores body.cancel() errors and falls back to GET on HEAD network error', async () => {
+  const alive = await checkLink('https://example.com', {fetcher: async () => ({status: 200, body: {cancel: async () => { throw new Error('stream closed'); }}})});
+  assert.equal(alive.state, 'alive');
+
+  const methods = [];
+  const fallback = await checkLink('https://example.com', {fetcher: async (url, options) => {
+    methods.push(options.method);
+    if (options.method === 'HEAD') throw new Error('reset');
+    return {status: 200};
+  }});
+  assert.equal(fallback.state, 'alive');
+  assert.deepEqual(methods, ['HEAD', 'GET']);
+});
+test('does not retry GET after HEAD timeout', async () => {
+  const methods = [];
+  const result = await checkLink('https://example.com', {
+    timeout: 5,
+    fetcher: (_, {method, signal}) => {
+      methods.push(method);
+      return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+    },
+  });
+  assert.equal(result.state, 'unknown');
+  assert.match(result.detail, /timed out/);
+  assert.deepEqual(methods, ['HEAD']);
+});

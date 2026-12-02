@@ -1,17 +1,25 @@
-export function normalize(candidate, base) {
+function parseHttpUrl(candidate, base) {
   try {
     const url = new URL(candidate, base);
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+    return ['http:', 'https:'].includes(url.protocol) ? url : null;
   } catch { return null; }
+}
+export function normalize(candidate, base) {
+  return parseHttpUrl(candidate, base)?.href ?? null;
 }
 export function consolidate(items, base) {
   const found = new Map();
   for (const item of items) {
-    const url = normalize(item.url, base);
-    if (!url) continue;
+    const parsed = parseHttpUrl(item.url, base);
+    if (!parsed) continue;
+    const url = parsed.href;
     const existing = found.get(url);
-    if (existing) { if (!existing.text) existing.text = item.text || ''; continue; }
-    found.set(url, {url, hostname: new URL(url).hostname, text: item.text || '', source: item.source});
+    if (existing) {
+      if (!existing.text) existing.text = item.text || '';
+      if (item.source === 'hyperlink') existing.source = 'hyperlink';
+      continue;
+    }
+    found.set(url, {url, hostname: parsed.hostname, text: item.text || '', source: item.source});
   }
   return [...found.values()];
 }
