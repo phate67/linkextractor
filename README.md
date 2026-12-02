@@ -1,11 +1,11 @@
-# Link Extractor for Firefox
+# Page Link Scout for Firefox
 
 ## Use immediately (temporary installation)
 
 1. Extract the supplied ZIP into a folder, or use this repository's `extension` folder.
 2. In Firefox 140 or newer, open `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on**, then select `manifest.json` inside that folder.
-4. Visit a normal website and click Link Extractor in the extensions toolbar menu.
+4. Visit a normal website and click Page Link Scout in the extensions toolbar menu.
 
 Temporary extensions remain installed until Firefox restarts. Firefox release builds require Mozilla signing for permanent installation. This ZIP is an unsigned development package, not a signed XPI. For permanent distribution, submit it to Mozilla Add-ons for signing (listed or unlisted) and install the returned signed XPI. See https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/.
 

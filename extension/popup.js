@@ -309,7 +309,7 @@ async function initialize() {
     } catch {
       showUnavailable('Check session expired', [
         'This check session has expired.',
-        'Open Link Extractor from the original page to start again.',
+        'Open Page Link Scout from the original page to start again.',
       ]);
     }
     return;

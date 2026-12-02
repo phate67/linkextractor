@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Link Extractor</title><link rel="stylesheet" href="popup.css"></head>
+<html lang="en"><head><meta charset="utf-8"><title>Page Link Scout</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-<header><img class="brand" src="icons/logo.png" alt=""><div class="heading"><h1>Link Extractor</h1><p id="page">Current page</p></div><button type="button" id="scan"><span aria-hidden="true">↻</span> Rescan</button></header>
+<header><img class="brand" src="icons/logo.png" alt=""><div class="heading"><h1>Page Link Scout</h1><p id="page">Current page</p></div><button type="button" id="scan"><span aria-hidden="true">↻</span> Rescan</button></header>
 <main id="workspace">
 <nav class="segmented" aria-label="Extraction mode"><button type="button" data-mode="all" aria-pressed="true">All links</button><button type="button" data-mode="domains" aria-pressed="false">By domain</button><button type="button" data-mode="filter" aria-pressed="false">Filter</button></nav>
 <section id="history" aria-labelledby="historyTitle" hidden><div class="history-heading"><h2 id="historyTitle">Recent domains</h2><details class="history-menu"><summary aria-label="History options">•••</summary><button type="button" id="clearHistory" disabled>Clear history</button></details></div><p id="historyEmpty">Choose a domain below to save it here.</p><div id="historyList"></div><p id="historyMessage" role="status"></p></section>
