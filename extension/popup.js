@@ -15,6 +15,8 @@ function paintHealth(url, label) {
 }
 const history = createHistory(browser.storage.local);
 const $ = id => document.getElementById(id);
+const checkSession = location.hash.startsWith('#check=') ? location.hash.slice(7) : null;
+let sourceTabId = null;
 let all = [], visible = [], mode = 'all', domain = null, offset = 0, generation = 0, scanGeneration = 0;
 let worker = null, timer = null, warning = '';
 const selected = new Set();
@@ -137,7 +139,10 @@ async function scan() {
   const token = ++scanGeneration; cancelRegex(); warning = ''; all = []; domain = null; renderHistory(); render([]); status('Scanning current page…'); $('scan').disabled = true;
   $('emptyResults').hidden = true; $('page').textContent = 'Current page';
   try {
-    const [tab] = await browser.tabs.query({active: true, currentWindow: true});
+    const tab = sourceTabId === null
+      ? (await browser.tabs.query({active: true, currentWindow: true}))[0]
+      : await browser.tabs.get(sourceTabId);
+    sourceTabId = tab.id;
     $('page').textContent = tab.title || tab.url || 'Current page';
     const [result] = await browser.scripting.executeScript({target: {tabId: tab.id}, files: ['extract.js']});
     if (token !== scanGeneration) return;
@@ -180,10 +185,29 @@ $('checkLinks').onclick = async () => {
   const origins = [...new Set(urls.map(url => { const parsed = new URL(url); return `${parsed.protocol}//${parsed.hostname}/*`; }))];
   const run = new AbortController(); checkRun = run;
   $('checkLinks').disabled = true; $('stopChecks').hidden = false;
-  $('checkProgress').textContent = 'Requesting permission…';
+  $('checkProgress').textContent = 'Preparing checks…';
   try {
+    if (!checkSession) {
+      const allowed = await browser.permissions.contains({origins});
+      if (run.signal.aborted) return;
+      if (!allowed) {
+        // A toolbar panel can cover Firefox's permission prompt. Move the
+        // current results into a regular tab before requesting permission.
+        const key = `check-${crypto.randomUUID()}`;
+        await browser.storage.session.set({[key]: {all, domain, warning, sourceTabId, page: $('page').textContent}});
+        try {
+          await browser.tabs.create({url: browser.runtime.getURL(`popup.html#check=${key}`), active: true});
+        } catch (error) {
+          await browser.storage.session.remove(key);
+          throw error;
+        }
+        window.close();
+        return;
+      }
+    }
     // Must run in this click handler to preserve Firefox's user gesture.
-    const allowed = await browser.permissions.request({origins});
+    // In the regular tab there must be no await before this request.
+    const allowed = checkSession ? await browser.permissions.request({origins}) : true;
     if (run.signal.aborted) return;
     if (!allowed) { $('checkProgress').textContent = 'Permission declined. No links checked.'; return; }
     let completed = 0;
@@ -199,9 +223,25 @@ $('checkLinks').onclick = async () => {
 window.addEventListener('unload', () => { cancelRegex(); stopChecks(); });
 async function initialize() {
   $('scan').disabled = true;
+  if (checkSession) document.body.classList.add('check-tab');
   try { await history.load(); }
   catch { $('historyMessage').textContent = 'Could not load recent domains.'; }
   renderHistory();
+  if (checkSession) {
+    try {
+      const snapshot = (await browser.storage.session.get(checkSession))[checkSession];
+      await browser.storage.session.remove(checkSession);
+      if (!snapshot) throw new Error('Missing check session');
+      ({all, domain, warning, sourceTabId} = snapshot);
+      mode = 'domains'; $('page').textContent = snapshot.page;
+      update(); $('scan').disabled = false;
+      $('checkProgress').textContent = 'Click Check links to allow access in Firefox and start checking. Keep this tab open for results.';
+    } catch {
+      $('workspace').hidden = true; $('actions').hidden = true;
+      status('This check session has expired. Open Link Extractor from the original page to start again.');
+    }
+    return;
+  }
   await scan();
 }
 initialize();
